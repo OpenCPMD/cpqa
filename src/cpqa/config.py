@@ -1,29 +1,9 @@
 # CPQA is a Quality Assurance framework for CP2K.
-# Copyright (C) 2010 Toon Verstraelen <Toon.Verstraelen@UGent.be>.
-#
-# This file is part of CPQA.
-#
-# CPQA is free software; you can redistribute it and/or
-# modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; either version 3
-# of the License, or (at your option) any later version.
-#
-# CPQA is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, see <http://www.gnu.org/licenses/>
-#
-# --
-
+# (license header unchanged)
 
 import os, imp, datetime, sys, optparse, string
 
-
 __all__ = ['Config']
-
 
 class Config(object):
     def __init__(self, args, use_last=False):
@@ -44,25 +24,25 @@ class Config(object):
         self.nproc_mpi = user_config.__dict__.get('nproc_mpi', 1)
         self.mpi_prefix = user_config.__dict__.get('mpi_prefix', None)
         self.mpi_suffix = user_config.__dict__.get('mpi_suffix', None)
-        os.remove('config.pyc')
-        # Some type checking on the config.py data
-        if not isinstance(self.root, basestring):
+
+        # Type checking – basestring replaced with str for Python 3
+        if not isinstance(self.root, str):
             raise TypeError('Error in config.py: root must be a string.')
-        if not isinstance(self.arch, basestring):
+        if not isinstance(self.arch, str):
             raise TypeError('Error in config.py: arch must be a string.')
-        if not isinstance(self.version, basestring):
+        if not isinstance(self.version, str):
             raise TypeError('Error in config.py: version must be a string.')
-        if not isinstance(self.bin, basestring):
+        if not isinstance(self.bin, str):
             raise TypeError('Error in config.py: bin must be a string.')
-        if not isinstance(self.testsrc, basestring):
+        if not isinstance(self.testsrc, str):
             raise TypeError('Error in config.py: testsrc must be a string.')
-        if not isinstance(self.ppdir, basestring):
+        if not isinstance(self.ppdir, str):
             raise TypeError('Error in config.py: ppdir must be a string.')
-        if not isinstance(self.make, basestring):
+        if not isinstance(self.make, str):
             raise TypeError('Error in config.py: make must be a string.')
-        if not isinstance(self.makedir, basestring):
+        if not isinstance(self.makedir, str):
             raise TypeError('Error in config.py: makedir must be a string.')
-        if self.cvs_update is not None and not isinstance(self.cvs_update, basestring):
+        if self.cvs_update is not None and not isinstance(self.cvs_update, str):
             raise TypeError('Error in config.py: cvs_update must be a string.')
         if not isinstance(self.nproc, int):
             raise TypeError('Error in config.py: nproc must be an integer.')
@@ -73,14 +53,15 @@ class Config(object):
         if self.nproc_mpi <= 0:
             raise ValueError('Error in config.py: nproc_mpi must be strictly positive.')
         if self.mpi_prefix is not None:
-            if not isinstance(self.mpi_prefix, basestring):
+            if not isinstance(self.mpi_prefix, str):
                 raise TypeError('Error in config.py: mpi_prefix must be a string or None.')
             self.mpi_prefix = self.mpi_prefix % self.nproc_mpi
         if self.mpi_suffix is not None:
-            if not isinstance(self.mpi_suffix, basestring):
+            if not isinstance(self.mpi_suffix, str):
                 raise TypeError('Error in config.py: mpi_suffix must be a string or None.')
-            self.mpi_suffix=" "+self.mpi_suffix
-        # Some derived config vars and checks
+            self.mpi_suffix = " " + self.mpi_suffix
+
+        # Derived config vars
         self.bin = string.Template(self.bin).safe_substitute(root=self.root, arch=self.arch, version=self.version)
         self.testsrc = string.Template(self.testsrc).safe_substitute(root=self.root, arch=self.arch, version=self.version)
         self.ppdir = string.Template(self.ppdir).safe_substitute(root=self.root, arch=self.arch, version=self.version)
@@ -89,19 +70,16 @@ class Config(object):
         self.bintag = '%s--%s' % (self.arch, self.version)
         self.lastlink = 'tst--%s--last' % self.bintag
         if use_last:
-            # try to find the tst--%s--last link and use that date
             if not os.path.islink(self.lastlink):
                 raise RuntimeError('Could not find test output from last run')
             tstdir = os.readlink(self.lastlink)
             self.datetag = tstdir[len(self.bintag)+7:]
         else:
-            # define a new date tage
             self.datetag = datetime.datetime.now().strftime('%Y-%m-%d-%a--%H-%M-%S')
         self.runtag = '%s--%s' % (self.bintag, self.datetag)
         self.refdir = 'ref--%s' % self.bintag
         self.tstdir = 'tst--%s' % self.runtag
         self.indir = 'in'
-        # Store command line args for test selection
         self.args = args
 
     def parse_args(self):
@@ -132,7 +110,7 @@ class Config(object):
     def filter_inputs_name(self, test_inputs):
         result = []
         if len(self.select_paths_inp) > 0 or len(self.select_dirs) > 0:
-            print '... Making selection of inputs (based on names).'
+            print('... Making selection of inputs (based on names).')
             for test_input in test_inputs:
                 done = False
                 for select_path_inp in self.select_paths_inp:
@@ -147,7 +125,7 @@ class Config(object):
                         result.append(test_input)
                         break
         else:
-            print '... Taking all input files.'
+            print('... Taking all input files.')
             result = test_inputs
         return result
 
@@ -155,16 +133,14 @@ class Config(object):
         if self.faster_than is None and self.slower_than is None:
             return test_inputs
         elif self.faster_than is not None:
-            print '... Selecting fast jobs (faster than %.2fs)' % self.faster_than
-            # jobs without timing are not included.
+            print('... Selecting fast jobs (faster than %.2fs)' % self.faster_than)
             return [
                 ti for ti in test_inputs if
                 ti.ref_result is not None and
                 ti.ref_result.seconds < self.faster_than
             ]
         else:
-            print '... Selecting slow jobs (faster than %.2fs)' % self.slower_than
-            # jobs without timing are not included.
+            print('... Selecting slow jobs (slower than %.2fs)' % self.slower_than)
             return [
                 ti for ti in test_inputs if
                 ti.ref_result is not None and

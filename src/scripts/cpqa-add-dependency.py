@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # CPQA is a Quality Assurance framework for CP2K.
 # Copyright (C) 2010 Toon Verstraelen <Toon.Verstraelen@UGent.be>.
 #

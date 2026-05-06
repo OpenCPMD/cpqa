@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # CPQA is a Quality Assurance framework for CP2K.
 # Copyright (C) 2010 Toon Verstraelen <Toon.Verstraelen@UGent.be>.
 #
@@ -20,7 +20,7 @@
 # --
 
 
-import sys, os, shutil, datetime, cPickle, traceback
+import sys, os, shutil, datetime, pickle, traceback
 from optparse import OptionParser
 
 from cpqa import TestInput, TestResult, harvest_test, Timer, tail
@@ -51,17 +51,17 @@ def parse_args():
 
 
 def print_log_line(path_inp, flags, sec_bin, sec_all):
-    print "CPQA-PREFIX",
+    print("CPQA-PREFIX", end=' ')
     tag = ''
-    for key, value in sorted(flags.iteritems()):
+    for key, value in sorted(flags.items()):
         if value:
             tag += key[0].upper()
         else:
             tag += "-"
-    print tag,
-    print '%6.2f' % sec_bin,
-    print '%6.2f' % (sec_all-sec_bin),
-    print path_inp
+    print(tag, end=' ')
+    print('%6.2f' % sec_bin, end=' ')
+    print('%6.2f' % (sec_all-sec_bin), end=' ')
+    print(path_inp)
 
 
 def run_test(bin, mpi_prefix, mpi_suffix, pp_dir, test_input):
@@ -167,8 +167,8 @@ def main():
         test_input.tests, messages, last_out_lines, 
         last_stderr_lines
     )
-    f = open(test_input.path_pp, 'w')
-    cPickle.dump(test_result, f, -1)
+    f = open(test_input.path_pp, 'wb')
+    pickle.dump(test_result, f, -1)
     f.close()
     # Copy the tests to the reference directory if needed.
     if (flags['new'] or flags['reset']) and flags['ok']:

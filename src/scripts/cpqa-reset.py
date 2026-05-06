@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # CPQA is a Quality Assurance framework for CP2K.
 # Copyright (C) 2010 Toon Verstraelen <Toon.Verstraelen@UGent.be>.
 #
@@ -20,7 +20,7 @@
 # --
 
 
-import os, sys, tempfile, cPickle
+import os, sys, tempfile, pickle
 from optparse import OptionParser
 
 from cpqa import Config, LastWork
@@ -79,13 +79,13 @@ def get_motivation(options):
 
     motivation = motivation.strip()
     if len(motivation) == 0:
-        print 'No motivation provided. Aborting.'
+        print('No motivation provided. Aborting.')
         sys.exit(1)
     return motivation
 
 
 def get_different(config):
-    print config.tstdir
+    print(config.tstdir)
     # Get the test inputs
     last_work = LastWork(config)
     test_inputs = config.filter_inputs_name(last_work.test_inputs)
@@ -95,25 +95,25 @@ def get_different(config):
     for test_input in test_inputs:
         fn = os.path.join(config.tstdir, test_input.path_pp)
         if os.path.isfile(fn):
-            f = file(fn)
-            tst_result = cPickle.load(f)
+            f = open(fn, 'rb')
+            tst_result = pickle.load(f)
             f.close()
             if not tst_result.flags['different']:
                 continue
             del tst_result.flags['different']
             del tst_result.flags['verbose']
-            if any(tst_result.flags.itervalues()):
+            if any(tst_result.flags.values()):
                 continue
             different.append(test_input)
     return different
 
 
 def get_confirmation(different):
-    print
-    print 'The following tests will be reset:'
+    print()
+    print('The following tests will be reset:')
     for ti in different:
-        print ti.path_inp
-    answer = raw_input('Do you want to proceed? [y/N]: ')
+        print(ti.path_inp)
+    answer = input('Do you want to proceed? [y/N]: ')
     return answer.lower() == 'y'
 
 
@@ -130,16 +130,16 @@ def do_reset(config, motivation, different):
         l = todo.setdefault(reset_file, motivation)
         l.append(fn_inp)
     # Modify the files
-    for fn, lines in todo.iteritems():
+    for fn, lines in todo.items():
         f = open(fn, 'a')
         for line in lines:
-            print >> f, line
+            print(line, file=f)
         f.close()
     # Give some useful feedback
-    print
-    print 'The appropriate TEST_FILES_RESET files were modified.'
-    print 'During the next test run (cpqa-main.py with default import),'
-    print 'the reference data of these tests will be reset.'
+    print()
+    print('The appropriate TEST_FILES_RESET files were modified.')
+    print('During the next test run (cpqa-main.py with default import),')
+    print('the reference data of these tests will be reset.')
 
 
 def main():
@@ -150,7 +150,7 @@ def main():
     # Get the list of failed tests during the last run
     different = get_different(config)
     if len(different) == 0:
-        print 'No outputs with different values found. Quiting.'
+        print('No outputs with different values found. Quiting.')
         sys.exit(1)
     # Get the confirmation that this needs to be done.
     if not get_confirmation(different):
